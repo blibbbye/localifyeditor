@@ -17,7 +17,7 @@
   <meta name="twitter:title" content="Localify">
   <meta name="twitter:description" content="Your music, your files.">
   <meta name="twitter:image" content="https://blibbbye.github.io/localify/favicon.png?v=20261025">
-  <link rel="icon" type="image/svg+xml" href="icon.svg?v=20261025"><link rel="icon" type="image/png" href="favicon.png?v=20261025">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=1"><link rel="icon" type="image/png" href="favicon.png?v=20261025">
   <style>
     :root{
       --bg:#090b0e; --panel:#111419; --panel2:#171a20; --panel3:#20242c;
@@ -6033,6 +6033,66 @@ function submitGlobalSearch(){
     const picker=e.target.closest?.(".artistPickerWrap");
     if(!picker)$$(".artistPickerWrap.open").forEach(x=>{x.classList.remove("open");x.querySelector(".artistSelectButton")?.setAttribute("aria-expanded","false")});
   });
+
+
+  // Localify Editor tools
+  function editorOpen(){
+    if(document.getElementById("localifyEditorPanel")){document.getElementById("localifyEditorPanel").hidden=false;editorRefresh();return}
+    const panel=document.createElement("section");panel.id="localifyEditorPanel";
+    panel.innerHTML=`<style>
+      #localifyEditorPanel{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:18px;color:var(--text,#fff);font:inherit}
+      #localifyEditorPanel[hidden]{display:none}#localifyEditorPanel .ep{width:min(1050px,96vw);height:min(820px,94vh);overflow:auto;background:var(--panel,#151a20);border:1px solid var(--border, #343b45);border-radius:18px;padding:20px;box-shadow:0 20px 80px #0009}
+      #localifyEditorPanel .epHead{display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:-20px;background:var(--panel,#151a20);padding:4px 0 14px;z-index:2}
+      #localifyEditorPanel .epGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}#localifyEditorPanel .epCard{border:1px solid var(--border,#343b45);border-radius:14px;padding:14px;min-width:0}
+      #localifyEditorPanel input,#localifyEditorPanel select,#localifyEditorPanel button{font:inherit;border-radius:9px;padding:9px 11px;border:1px solid var(--border,#48515d);background:var(--card,#202832);color:inherit}
+      #localifyEditorPanel input[type=checkbox]{width:18px;height:18px;vertical-align:middle}#localifyEditorPanel button{cursor:pointer}#localifyEditorPanel button.primary{background:var(--accent,#258ac0);color:white}
+      #localifyEditorPanel .epList{max-height:260px;overflow:auto;display:grid;gap:5px;margin:10px 0}
+      #localifyEditorPanel .epItem{display:flex;align-items:center;gap:9px;padding:7px;border-radius:8px;background:var(--card,#202832)}
+      #localifyEditorPanel .epItem img{width:34px;height:34px;object-fit:cover;border-radius:6px}#localifyEditorPanel .epItem span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #localifyEditorPanel .epRow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}#localifyEditorPanel .epRow input:not([type=checkbox]){flex:1;min-width:120px}
+      #localifyEditorPanel .epSongs{max-height:220px;overflow:auto;display:grid;gap:5px}#localifyEditorPanel .epSong{padding:8px;border:1px solid var(--border,#343b45);border-radius:8px;cursor:grab;background:var(--card,#202832)}
+      #localifyEditorPanel .epSong.dragging{opacity:.4}#localifyEditorPanel .epHint{opacity:.72;font-size:12px}#localifyEditorPanel h3{margin:0 0 8px}
+      @media(max-width:720px){#localifyEditorPanel .epGrid{grid-template-columns:1fr}#localifyEditorPanel .ep{padding:13px}}
+    </style><div class="ep"><div class="epHead"><div><h2 style="margin:0">Localify Editor</h2><div class="epHint">Bulk album editing, presets, artist tools and track order</div></div><button id="epClose" aria-label="Close editor">✕</button></div>
+    <div class="epGrid">
+      <div class="epCard"><h3>Albums</h3><div class="epRow"><button id="epAll">Select all</button><button id="epNone">Clear selection</button><span id="epSelected" class="epHint"></span></div><div id="epAlbums" class="epList"></div>
+      <div class="epRow"><input id="epCover" placeholder="Cover image URL (https://…)"><button class="primary" id="epSetCover">Set cover for selected</button></div>
+      <div class="epRow"><button id="epExportPreset">Export selected preset</button><label><input id="epImportPreset" type="file" accept=".json,application/json" hidden><button id="epImportBtn">Import preset</button></label></div>
+      <div class="epRow"><button class="primary" id="epDownloadAlbum">Download selected album ZIP</button></div><div class="epHint">Album ZIP includes ordered song metadata and cover; audio is included when its file data is available in memory.</div></div>
+      <div class="epCard"><h3>Artist name tools</h3><div class="epRow"><button id="epArtistAll">Select all</button><button id="epArtistNone">Clear</button><span id="epArtistSelected" class="epHint"></span></div><div id="epArtists" class="epList"></div>
+      <div class="epRow"><select id="epTransform"><option value="space">Replace chosen character with space</option><option value="remove">Remove chosen character</option><option value="custom">Replace chosen character</option><option value="word">Replace word</option><option value="upper">UPPERCASE</option><option value="lower">lowercase</option><option value="title">Title Case</option><option value="paren">Remove text in parentheses</option><option value="numbers">Remove all numbers</option></select></div>
+      <div class="epRow"><input id="epFind" placeholder="Character or word to find"><input id="epReplace" placeholder="Replacement"></div><div class="epRow"><input id="epPreview" readonly placeholder="Preview of first selected artist"></div><button class="primary" id="epApplyNames">Apply to selected artists</button></div>
+      <div class="epCard" style="grid-column:1/-1"><h3>Reorder album songs</h3><div class="epRow"><select id="epOrderAlbum"></select><span class="epHint">Drag songs into the order you want. Changes save automatically.</span></div><div id="epSongs" class="epSongs"></div></div>
+    </div></div>`;
+    document.body.appendChild(panel);
+    const chosen=new Set(),artistChosen=new Set();
+    const $e=id=>panel.querySelector("#"+id);
+    function refreshAlbums(){const arr=[...state.albums].sort((a,b)=>(a.title||"").localeCompare(b.title||""));$e("epAlbums").innerHTML=arr.map(a=>'<label class="epItem"><input type="checkbox" data-album="'+esc(a.id)+'" '+(chosen.has(a.id)?"checked":"")+'><img src="'+esc(coverForAlbum(a,a.cover)||"")+'" onerror="this.style.visibility=\'hidden\'"><span>'+esc(a.title||"Untitled album")+'</span></label>').join("");$e("epSelected").textContent=chosen.size+" selected";$e("epOrderAlbum").innerHTML=arr.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.title||"Untitled album")+'</option>').join("")}
+    function refreshArtists(){const arr=[...state.artists].sort((a,b)=>artistDisplayName(a).localeCompare(artistDisplayName(b)));$e("epArtists").innerHTML=arr.map(a=>'<label class="epItem"><input type="checkbox" data-artist="'+esc(a.id)+'" '+(artistChosen.has(a.id)?"checked":"")+'><span>'+esc(artistDisplayName(a))+'</span></label>').join("");$e("epArtistSelected").textContent=artistChosen.size+" selected";updatePreview()}
+    function refreshSongs(){const a=albumById($e("epOrderAlbum").value);const ts=state.tracks.filter(t=>t.albumId===a?.id).sort((x,y)=>(Number(x.track)||9999)-(Number(y.track)||9999));$e("epSongs").innerHTML=ts.map((t,i)=>'<div class="epSong" draggable="true" data-track="'+esc(t.id)+'">'+(i+1)+'. '+esc(t.title||"Untitled")+' <span class="epHint">— '+esc(artistName(t))+'</span></div>').join("")}
+    function updatePreview(){const a=state.artists.find(x=>artistChosen.has(x.id));if(a)$e("epPreview").value=transformName(a.name||"",false);else $e("epPreview").value=""}
+    function transformName(v,apply){const mode=$e("epTransform").value,find=$e("epFind").value,rep=$e("epReplace").value;let out=String(v||"");if(mode==="space"&&find)out=out.split(find).join(" ");else if(mode==="remove"&&find)out=out.split(find).join("");else if(mode==="custom"&&find)out=out.split(find).join(rep);else if(mode==="word"&&find)out=out.replace(new RegExp("\\b"+find.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\  (async()=>{
+    try{
+      db=await openDB();")+"\\b","gi"),rep);else if(mode==="upper")out=out.toUpperCase();else if(mode==="lower")out=out.toLowerCase();else if(mode==="title")out=out.toLowerCase().replace(/(^|[\\s-])\\p{L}/gu,m=>m.toUpperCase());else if(mode==="paren")out=out.replace(/\\s*\\([^)]*\\)/g,"").trim();else if(mode==="numbers")out=out.replace(/[0-9]/g,"");return out}
+    function refresh(){refreshAlbums();refreshArtists();refreshSongs()}
+    panel.addEventListener("change",e=>{const a=e.target.closest("[data-album]"),ar=e.target.closest("[data-artist]");if(a){e.target.checked?chosen.add(a.dataset.album):chosen.delete(a.dataset.album);$e("epSelected").textContent=chosen.size+" selected"}if(ar){e.target.checked?artistChosen.add(ar.dataset.artist):artistChosen.delete(ar.dataset.artist);$e("epArtistSelected").textContent=artistChosen.size+" selected";updatePreview()}if(e.target.id==="epOrderAlbum")refreshSongs();if(e.target.id==="epTransform"||e.target.id==="epFind"||e.target.id==="epReplace")updatePreview()});
+    panel.addEventListener("click",async e=>{const id=e.target.id;if(id==="epClose")panel.hidden=true;
+      if(id==="epAll"){state.albums.forEach(a=>chosen.add(a.id));refreshAlbums()}
+      if(id==="epNone"){chosen.clear();refreshAlbums()}
+      if(id==="epArtistAll"){state.artists.forEach(a=>artistChosen.add(a.id));refreshArtists()}
+      if(id==="epArtistNone"){artistChosen.clear();refreshArtists()}
+      if(id==="epSetCover"){const url=$e("epCover").value.trim();if(!/^https:\/\//i.test(url)){toast("Enter a valid HTTPS cover URL");return}chosen.forEach(aid=>{const a=albumById(aid);if(a){a.cover=url;a.discordCoverUrl=url}});autoSave();refreshAlbums();toast("Cover updated for "+chosen.size+" albums")}
+      if(id==="epExportPreset"){if(!chosen.size){toast("Select at least one album");return}const data={format:"localify-album-preset",version:1,albums:[...chosen].map(aid=>{const a=albumById(aid);return {...a,tracks:state.tracks.filter(t=>t.albumId===aid).sort((x,y)=>(Number(x.track)||9999)-(Number(y.track)||9999)).map(t=>({title:t.title,track:t.track,artistIds:t.artistIds||[],artist:t.artist||"",duration:t.duration}))}})};downloadBlob(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"localify-album-preset.json")}
+      if(id==="epImportBtn")$e("epImportPreset").click();
+      if(id==="epApplyNames"){if(!artistChosen.size){toast("Select artists first");return}artistChosen.forEach(aid=>{const a=artistById(aid);if(a)a.name=transformName(a.name,true)});autoSave();refreshArtists();render();toast("Updated "+artistChosen.size+" artist names")}
+      if(id==="epDownloadAlbum"){if(chosen.size!==1){toast("Select exactly one album to download");return}const a=albumById([...chosen][0]);if(!a)return;const ts=state.tracks.filter(t=>t.albumId===a.id).sort((x,y)=>(Number(x.track)||9999)-(Number(y.track)||9999));const entries=[{name:"album.json",blob:new Blob([JSON.stringify({album:a,tracks:ts.map(t=>({title:t.title,track:t.track,artists:artistName(t),duration:t.duration}))},null,2)],{type:"application/json"})}];const cover=coverForAlbum(a,a.cover);if(cover)try{const r=await fetch(cover);if(r.ok)entries.push({name:"cover"+((r.headers.get("content-type")||"image/jpeg").includes("png")?".png":".jpg"),blob:await r.blob()})}catch{}for(const t of ts)if(t.blob instanceof Blob)entries.push({name:"songs/"+String(t.track||ts.indexOf(t)+1).padStart(2,"0")+" - "+String(t.title||"Untitled").replace(/[\\/:*?"<>|]/g,"_")+".audio",blob:t.blob});const zip=await makeZipFromBlobs(entries);downloadBlob(zip,(a.title||"album").replace(/[\\/:*?"<>|]/g,"_")+".zip")}
+    });
+    $e("epImportPreset").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());if(data.format!=="localify-album-preset"||!Array.isArray(data.albums))throw new Error("Not a Localify album preset");let added=0;for(const item of data.albums){let a=state.albums.find(x=>x.title===item.title);if(!a){a={...item,id:"album-"+crypto.randomUUID()};delete a.tracks;state.albums.push(a);added++}else Object.assign(a,{cover:item.cover,discordCoverUrl:item.discordCoverUrl});for(const tr of item.tracks||[]){const existing=state.tracks.find(t=>t.albumId===a.id&&t.title===tr.title);if(existing){existing.track=tr.track;continue}state.tracks.push({id:"track-"+crypto.randomUUID(),albumId:a.id,title:tr.title,track:tr.track,artistIds:tr.artistIds||[],artist:tr.artist||"",duration:tr.duration||0})}}autoSave();refresh();render();toast("Preset imported")}catch(err){toast("Could not import preset: "+err.message)}e.target.value=""});
+    let dragging=null;$e("epSongs").addEventListener("dragstart",e=>{const el=e.target.closest(".epSong");if(!el)return;dragging=el.dataset.track;el.classList.add("dragging")});$e("epSongs").addEventListener("dragover",e=>{e.preventDefault();const el=e.target.closest(".epSong");if(!el||!dragging)return;const dragged=$e("epSongs").querySelector('[data-track="'+CSS.escape(dragging)+'"]');if(dragged&&dragged!==el){const r=el.getBoundingClientRect();$e("epSongs").insertBefore(dragged,e.clientY<r.top+r.height/2?el:el.nextSibling)}});$e("epSongs").addEventListener("drop",e=>{e.preventDefault();const ids=[...$e("epSongs").querySelectorAll(".epSong")].map(x=>x.dataset.track);ids.forEach((tid,i)=>{const t=trackById(tid);if(t)t.track=i+1});autoSave();refreshSongs();toast("Song order saved")});$e("epSongs").addEventListener("dragend",()=>{dragging=null;$e("epSongs").querySelectorAll(".dragging").forEach(x=>x.classList.remove("dragging"))});
+    refresh();
+  }
+  function editorRefresh(){const p=document.getElementById("localifyEditorPanel");if(p&&!p.hidden){p.remove();editorOpen()}}
+  const editorButton=document.createElement("button");editorButton.type="button";editorButton.textContent="Editor";editorButton.style.cssText="position:fixed;right:18px;top:18px;z-index:99999;padding:9px 14px;border:0;border-radius:999px;background:#2699d0;color:white;font-weight:700;cursor:pointer;box-shadow:0 4px 18px #0005";editorButton.addEventListener("click",editorOpen);document.body.appendChild(editorButton);
 
   (async()=>{
     try{
