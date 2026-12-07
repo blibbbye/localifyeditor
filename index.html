@@ -3118,7 +3118,7 @@ button.circle{
   let artworkStage=null,artworkFrame=0,artworkAnalyser=null,artworkSilentGain=null,artworkMode="cover",artworkColor="#69aee8",artworkEscape=null;
   function closeArtworkStage(){
     if(artworkFrame)cancelAnimationFrame(artworkFrame);artworkFrame=0;
-    try{artworkAnalyser?.disconnect()}catch{}try{artworkSilentGain?.disconnect()}catch{}
+    try{if(artworkAnalyser&&audioSource)audioSource.disconnect(artworkAnalyser)}catch{}try{artworkAnalyser?.disconnect()}catch{}try{artworkSilentGain?.disconnect()}catch{}
     artworkAnalyser=null;artworkSilentGain=null;
     if(artworkEscape)document.removeEventListener("keydown",artworkEscape);artworkEscape=null;
     if(artworkStage){artworkStage.remove();artworkStage=null}
@@ -3146,7 +3146,7 @@ button.circle{
     stage.querySelector(".asTop").appendChild(chooser);
     function showMode(mode){
       artworkMode=mode;if(artworkFrame)cancelAnimationFrame(artworkFrame);artworkFrame=0;
-      try{artworkAnalyser?.disconnect()}catch{}try{artworkSilentGain?.disconnect()}catch{}artworkAnalyser=null;artworkSilentGain=null;
+      try{if(artworkAnalyser&&audioSource)audioSource.disconnect(artworkAnalyser)}catch{}try{artworkAnalyser?.disconnect()}catch{}try{artworkSilentGain?.disconnect()}catch{}artworkAnalyser=null;artworkSilentGain=null;
       if(mode==="cover"){main.innerHTML='<div class="asCover">'+(cover?'<img src="'+esc(cover)+'" alt="Album cover">':'<div style="height:100%;display:grid;place-items:center;font-size:70px">♫</div>')+'</div>';modeBtn.textContent="✦ Visualizer";chooser.style.display="none";return}
       main.innerHTML='<div class="asVisual">'+(cover?'<img class="asVisualArt" src="'+esc(cover)+'" alt="">':"")+'<canvas id="asCanvas"></canvas></div>';modeBtn.textContent="▣ Album cover";
       const canvas=stage.querySelector("#asCanvas"),ctx=canvas.getContext("2d");
